@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiji Campus Bus & Weather Dashboard</title>
+    
+    <!-- CSS Styling embedded directly into the HTML document -->
+    <style>
+        /* Base styles for page layout and theme */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Container card for dashboard components */
+        .dashboard-card {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            box-sizing: border-box;
+        }
+
+        /* Header design */
+        h1 {
+            color: #104c64;
+            font-size: 1.5rem;
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        /* Section containers */
+        .section-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .section-box h2 {
+            font-size: 1.1rem;
+            color: #2d3748;
+            margin-top: 0;
+            margin-bottom: 12px;
+        }
+
+        /* Input and Button layout */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        label {
+            font-size: 0.9rem;
+            color: #4a5568;
+        }
+
+        input[type="number"] {
+            padding: 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input[type="number"]:focus {
+            border-color: #3182ce;
+        }
+
+        button {
+            background-color: #0077b6;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #023e8a;
+        }
+
+        /* Output text styling */
+        .result-output {
+            margin-top: 12px;
+            font-weight: bold;
+            color: #2b6cb0;
+        }
+
+        /* Weather section dynamic details */
+        .weather-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .weather-temp {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #1a202c;
+        }
+
+        .weather-desc {
+            color: #718096;
+            text-transform: capitalize;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-card">
+        <h1>Fiji Campus Bus & Weather Dashboard</h1>
+
+        <!-- Section 1: Bus Fare Calculator -->
+        <div class="section-box">
+            <h2>Bus Fare Calculator</h2>
+            <div class="input-group">
+                <label for="budgetInput">Enter your budget (FJD $):</label>
+                <input type="number" id="budgetInput" placeholder="e.g. 15.00" min="0" step="0.50">
+                <button onclick="calculateRides()">Calculate Rides</button>
+            </div>
+            <div id="busResult" class="result-output"></div>
+        </div>
+
+        <!-- Section 2: Weather Forecast Box -->
+        <div class="section-box">
+            <h2>Today's Weather in Suva</h2>
+            <div id="weatherContent">
+                <p>Loading weather data...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic embedded directly into HTML -->
+    <script>
+        // Constant for fixed bus fare per ride in FJD
+        const FARE_PER_RIDE = 1.50;
+
+        /**
+         * Calculates how many bus rides a student can afford based on their input budget.
+         */
+        function calculateRides() {
+            const inputField = document.getElementById('budgetInput');
+            const resultDisplay = document.getElementById('busResult');
+            const rawValue = inputField.value.trim();
+            const budget = parseFloat(rawValue);
+
+            // Check if the input is empty or a negative number
+            if (rawValue === '' || isNaN(budget) || budget < 0) {
+                resultDisplay.style.color = '#e53e3e'; // Display text in red
+                resultDisplay.textContent = 'Please enter a valid positive dollar amount.';
+                return;
+            }
+
+            // Calculate whole number of rides possible
+            const totalRides = Math.floor(budget / FARE_PER_RIDE);
+            const remainingBalance = (budget - (totalRides * FARE_PER_RIDE)).toFixed(2);
+
+            // Display results
+            resultDisplay.style.color = '#2b6cb0'; // Reset color back to normal blue on valid input
+            resultDisplay.innerHTML = `You can afford <strong>${totalRides}</strong> ride(s).<br>` + 
+                                     `<small>(Remaining balance: $${remainingBalance} FJD)</small>`;
+        }
+
+        /**
+         * Fetches live weather data for Suva using the Open-Meteo API.
+         */
+        async function fetchSuvaWeather() {
+            const weatherDisplay = document.getElementById('weatherContent');
+
+            // Coordinates for Suva, Fiji
+            const latitude = -18.1416;
+            const longitude = 178.4419;
+            const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`;
+
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error('Weather network error');
+
+                const data = await response.json();
+                const currentWeather = data.current_weather;
+
+                // Map weather codes to simple descriptions
+                const weatherDescription = getWeatherDescription(currentWeather.weathercode);
+
+                // Render weather information to the DOM
+                weatherDisplay.innerHTML = `
+                    <div class="weather-info">
+                        <div>
+                            <div class="weather-temp">${currentWeather.temperature}°C</div>
+                            <div class="weather-desc">${weatherDescription}</div>
+                        </div>
+                        <div style="text-align: right; color: #718096; font-size: 0.85rem;">
+                            Wind: ${currentWeather.windspeed} km/h
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                // Fallback UI in case API fails or offline
+                weatherDisplay.innerHTML = `<p style="color: #718096;">Unable to fetch live weather data right now.</p>`;
+            }
+        }
+
+        /**
+         * Helper function to map WMO weather codes to text.
+         */
+        function getWeatherDescription(code) {
+            if (code === 0) return 'Clear Sky';
+            if (code >= 1 && code <= 3) return 'Partly Cloudy';
+            if (code >= 45 && code <= 48) return 'Foggy';
+            if (code >= 51 && code <= 67) return 'Rain / Drizzle';
+            if (code >= 80 && code <= 82) return 'Showers';
+            if (code >= 95) return 'Thunderstorm';
+            return 'Moderate Weather';
+        }
+
+        // Fetch weather automatically when page loads
+        document.addEventListener('DOMContentLoaded', fetchSuvaWeather);
+    </script>
+</body>
+</html>
